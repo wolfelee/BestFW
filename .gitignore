@@ -19,9 +19,7 @@ node_modules/
 .next/
 out/
 .turbo/
-
-# Generated SDK
-frontend/src/generated/
+*.tsbuildinfo
 
 # Environment files
 .env
@@ -49,10 +47,6 @@ htmlcov/
 
 # Docker
 *.log
-
-# Alembic
-backend/alembic/versions/*.py
-!backend/alembic/versions/.gitkeep
 
 # uv
 backend/.uv/

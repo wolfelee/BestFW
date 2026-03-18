@@ -19,7 +19,9 @@ services:
     build:
       context: ./backend
       target: base
-    command: alembic upgrade head
+    command: uv run alembic upgrade head
+    volumes:
+      - ./backend:/app
     environment:
       DATABASE_URL: postgresql+asyncpg://bestfw:bestfw_dev@db:5432/bestfw
     depends_on:
@@ -29,11 +31,15 @@ services:
   backend:
     build:
       context: ./backend
+      target: base
+    command: uv run fastapi dev app/main.py --host 0.0.0.0 --port 8000
     ports:
       - "8000:8000"
+    volumes:
+      - ./backend:/app
     environment:
       DATABASE_URL: postgresql+asyncpg://bestfw:bestfw_dev@db:5432/bestfw
-      SECRET_KEY: dev-secret-key-change-in-production
+      SECRET_KEY: dev-secret-key-must-be-at-least-32
       CORS_ORIGINS: '["http://localhost:3000"]'
     depends_on:
       migrate:
@@ -42,12 +48,19 @@ services:
   frontend:
     build:
       context: ./frontend
+      target: deps
+    command: bun run dev --hostname 0.0.0.0 --port 3000
     ports:
       - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
     environment:
       NEXT_PUBLIC_API_URL: http://localhost:8000
+      API_URL: http://backend:8000
     depends_on:
       - backend
 
 volumes:
   pgdata:
+  frontend_node_modules:

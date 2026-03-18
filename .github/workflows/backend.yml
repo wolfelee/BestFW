@@ -3,10 +3,10 @@ name: Backend CI
 on:
   push:
     branches: [main]
-    paths: [backend/**]
+    paths: [backend/**, docker-compose.yml, Makefile, .github/workflows/backend.yml]
   pull_request:
     branches: [main]
-    paths: [backend/**]
+    paths: [backend/**, docker-compose.yml, Makefile, .github/workflows/backend.yml]
 
 jobs:
   test:
@@ -29,7 +29,7 @@ jobs:
 
     env:
       DATABASE_URL: postgresql+asyncpg://test:test@localhost:5432/test
-      SECRET_KEY: test-secret-key
+      SECRET_KEY: test-secret-key-must-be-32-bytes
 
     steps:
       - uses: actions/checkout@v4

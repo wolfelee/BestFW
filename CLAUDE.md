@@ -8,11 +8,11 @@ AI-agent friendly full-stack template for rapid business feature development.
 
 | Layer | Technology |
 |-------|-----------|
-| Frontend | Next.js 16 (App Router) + TypeScript strict + Tailwind CSS v4 + shadcn/ui |
+| Frontend | Next.js 15 (App Router) + TypeScript strict + Tailwind CSS v4 + shadcn/ui |
 | Backend | Python 3.12+ + FastAPI + Pydantic v2 + SQLAlchemy 2.0 async |
 | Database | PostgreSQL 17 + Alembic migrations |
-| Auth | JWT (access + refresh tokens) |
-| API Sharing | @hey-api/openapi-ts auto-generated TypeScript SDK |
+| Auth | HttpOnly cookies + JWT access token + server-stored refresh sessions |
+| API Sharing | OpenAPI export + @hey-api/openapi-ts generated TypeScript SDK |
 | Frontend PM | bun |
 | Backend PM | uv |
 
@@ -30,7 +30,7 @@ AI-agent friendly full-stack template for rapid business feature development.
 ## Common Commands
 
 ```bash
-# Full-stack dev (requires Docker for PostgreSQL)
+# Full-stack dev (Dockerized, cross-platform)
 make dev
 
 # Backend only
@@ -47,7 +47,7 @@ make migration msg="add_table"  # Create new migration
 make test                       # Run all tests
 cd backend && uv run pytest -v  # Backend tests only
 
-# SDK generation (backend must be running)
+# SDK generation
 make generate-sdk
 
 # Linting & formatting
@@ -68,8 +68,9 @@ make format
 ### Frontend (TypeScript)
 - TypeScript strict mode with `noUncheckedIndexedAccess`
 - Use `@/` path alias for imports
-- Use server components by default, `"use client"` only when needed
-- Use the generated SDK from `@/generated/` for all API calls
+- Use server components by default, `"use client"` only when interactivity is required
+- Use the generated SDK from `@/generated/` for browser-initiated API calls
+- Use server-side fetch with forwarded cookies for auth-aware server components
 - Use shadcn/ui components from `@/components/ui/`
 - Tailwind v4 CSS-first config (no tailwind.config.js)
 
@@ -77,4 +78,5 @@ make format
 - API routes are versioned under `/api/v1/`
 - All new features need corresponding tests
 - Database changes require Alembic migrations
-- Never commit `.env` files or generated SDK output
+- Never commit `.env` files
+- Commit Alembic migrations and keep generated SDK synchronized with `make generate-sdk`

@@ -1,15 +1,19 @@
 import pytest
 from httpx import AsyncClient
 
+from app.core.config import get_settings
+
+settings = get_settings()
+
 
 @pytest.mark.asyncio
 async def test_register(client: AsyncClient, test_user_data: dict):
     response = await client.post("/api/v1/auth/register", json=test_user_data)
-    assert response.status_code == 200
+    assert response.status_code == 201
     data = response.json()
-    assert "access_token" in data
-    assert "refresh_token" in data
-    assert data["token_type"] == "bearer"
+    assert data["user"]["email"] == test_user_data["email"]
+    assert client.cookies.get(settings.ACCESS_COOKIE_NAME)
+    assert client.cookies.get(settings.REFRESH_COOKIE_NAME)
 
 
 @pytest.mark.asyncio
@@ -27,8 +31,8 @@ async def test_login(client: AsyncClient, test_user_data: dict):
         json={"email": test_user_data["email"], "password": test_user_data["password"]},
     )
     assert response.status_code == 200
-    data = response.json()
-    assert "access_token" in data
+    assert response.json()["user"]["email"] == test_user_data["email"]
+    assert client.cookies.get(settings.ACCESS_COOKIE_NAME)
 
 
 @pytest.mark.asyncio
@@ -43,32 +47,18 @@ async def test_login_wrong_password(client: AsyncClient, test_user_data: dict):
 
 @pytest.mark.asyncio
 async def test_refresh_token(client: AsyncClient, test_user_data: dict):
-    register_response = await client.post(
-        "/api/v1/auth/register", json=test_user_data
-    )
-    refresh_token = register_response.json()["refresh_token"]
-
-    response = await client.post(
-        "/api/v1/auth/refresh",
-        json={"refresh_token": refresh_token},
-    )
+    await client.post("/api/v1/auth/register", json=test_user_data)
+    first_refresh_token = client.cookies.get(settings.REFRESH_COOKIE_NAME)
+    response = await client.post("/api/v1/auth/refresh")
     assert response.status_code == 200
-    data = response.json()
-    assert "access_token" in data
-    assert "refresh_token" in data
+    assert response.json()["user"]["email"] == test_user_data["email"]
+    assert client.cookies.get(settings.REFRESH_COOKIE_NAME) != first_refresh_token
 
 
 @pytest.mark.asyncio
 async def test_get_me(client: AsyncClient, test_user_data: dict):
-    register_response = await client.post(
-        "/api/v1/auth/register", json=test_user_data
-    )
-    access_token = register_response.json()["access_token"]
-
-    response = await client.get(
-        "/api/v1/users/me",
-        headers={"Authorization": f"Bearer {access_token}"},
-    )
+    await client.post("/api/v1/auth/register", json=test_user_data)
+    response = await client.get("/api/v1/users/me")
     assert response.status_code == 200
     data = response.json()
     assert data["email"] == test_user_data["email"]
@@ -77,14 +67,9 @@ async def test_get_me(client: AsyncClient, test_user_data: dict):
 
 @pytest.mark.asyncio
 async def test_update_me(client: AsyncClient, test_user_data: dict):
-    register_response = await client.post(
-        "/api/v1/auth/register", json=test_user_data
-    )
-    access_token = register_response.json()["access_token"]
-
+    await client.post("/api/v1/auth/register", json=test_user_data)
     response = await client.patch(
         "/api/v1/users/me",
-        headers={"Authorization": f"Bearer {access_token}"},
         json={"full_name": "Updated Name"},
     )
     assert response.status_code == 200
@@ -95,3 +80,18 @@ async def test_update_me(client: AsyncClient, test_user_data: dict):
 async def test_get_me_unauthorized(client: AsyncClient):
     response = await client.get("/api/v1/users/me")
     assert response.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_logout_revokes_refresh_session(
+    client: AsyncClient, test_user_data: dict
+):
+    await client.post("/api/v1/auth/register", json=test_user_data)
+
+    response = await client.post("/api/v1/auth/logout")
+    assert response.status_code == 204
+    assert client.cookies.get(settings.ACCESS_COOKIE_NAME) is None
+    assert client.cookies.get(settings.REFRESH_COOKIE_NAME) is None
+
+    refresh_response = await client.post("/api/v1/auth/refresh")
+    assert refresh_response.status_code == 401

@@ -3,13 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { apiFetch } from "@/lib/api";
-
-interface TokenResponse {
-  access_token: string;
-  refresh_token: string;
-  token_type: string;
-}
+import { getApiErrorMessage, register } from "@/lib/api-client";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -27,15 +21,11 @@ export default function RegisterPage() {
     const full_name = formData.get("full_name") as string;
 
     try {
-      const data = await apiFetch<TokenResponse>("/api/v1/auth/register", {
-        method: "POST",
-        body: JSON.stringify({ email, password, full_name }),
-      });
-      localStorage.setItem("access_token", data.access_token);
-      localStorage.setItem("refresh_token", data.refresh_token);
+      await register({ email, password, full_name });
       router.push("/dashboard");
+      router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Registration failed");
+      setError(getApiErrorMessage(err, "Registration failed"));
     } finally {
       setLoading(false);
     }

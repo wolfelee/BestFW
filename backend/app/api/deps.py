@@ -2,7 +2,7 @@ from typing import Annotated
 from uuid import UUID
 
 import jwt
-from fastapi import Depends
+from fastapi import Depends, Request
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,17 +15,21 @@ from app.services import user_service
 
 settings = get_settings()
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login", auto_error=False)
 
 DbSession = Annotated[AsyncSession, Depends(get_db)]
 
 
 async def get_current_user(
     db: DbSession,
-    token: Annotated[str, Depends(oauth2_scheme)],
+    request: Request,
+    token: Annotated[str | None, Depends(oauth2_scheme)],
 ) -> User:
+    access_token = token or request.cookies.get(settings.ACCESS_COOKIE_NAME)
+    if not access_token:
+        raise Unauthorized()
     try:
-        payload = decode_token(token)
+        payload = decode_token(access_token)
         if payload.get("type") != "access":
             raise Unauthorized("Invalid token type")
         user_id = UUID(payload["sub"])

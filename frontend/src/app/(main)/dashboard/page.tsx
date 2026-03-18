@@ -1,9 +1,7 @@
-"use client";
+import { requireCurrentUser } from "@/lib/server-auth";
 
-import { useAuth } from "@/hooks/use-auth";
-
-export default function DashboardPage() {
-  const { user } = useAuth();
+export default async function DashboardPage() {
+  const user = await requireCurrentUser();
 
   return (
     <div className="space-y-6 py-6">

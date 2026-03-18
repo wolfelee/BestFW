@@ -2,16 +2,10 @@
 
 # Full-stack development
 dev:
-	docker compose up -d db
-	@echo "Waiting for PostgreSQL..."
-	@sleep 2
-	$(MAKE) migrate
-	$(MAKE) dev-backend &
-	$(MAKE) dev-frontend &
-	wait
+	docker compose up --build
 
 dev-backend:
-	cd backend && uv run fastapi dev app/main.py
+	cd backend && uv run fastapi dev app/main.py --host 0.0.0.0 --port 8000
 
 dev-frontend:
 	cd frontend && bun run dev
@@ -34,6 +28,7 @@ test-frontend:
 
 # SDK generation (backend must be running on localhost:8000)
 generate-sdk:
+	cd backend && uv run python scripts/export_openapi.py
 	cd frontend && bun run generate-sdk
 
 # Linting & formatting
@@ -53,6 +48,4 @@ down:
 	docker compose down
 
 clean:
-	docker compose down -v
-	rm -rf frontend/node_modules frontend/.next
-	rm -rf backend/.venv
+	docker compose down -v --remove-orphans

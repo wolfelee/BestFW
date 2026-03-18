@@ -3,13 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { apiFetch } from "@/lib/api";
-
-interface TokenResponse {
-  access_token: string;
-  refresh_token: string;
-  token_type: string;
-}
+import { getApiErrorMessage, login } from "@/lib/api-client";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -26,15 +20,11 @@ export default function LoginPage() {
     const password = formData.get("password") as string;
 
     try {
-      const data = await apiFetch<TokenResponse>("/api/v1/auth/login", {
-        method: "POST",
-        body: JSON.stringify({ email, password }),
-      });
-      localStorage.setItem("access_token", data.access_token);
-      localStorage.setItem("refresh_token", data.refresh_token);
+      await login({ email, password });
       router.push("/dashboard");
+      router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed");
+      setError(getApiErrorMessage(err, "Login failed"));
     } finally {
       setLoading(false);
     }
